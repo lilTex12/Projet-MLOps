@@ -1,2 +1,14 @@
 *.zip
 *.parquet
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Fichiers produits par les jobs (régénérables)
+data/processed/
+data/jeu_donnees_final.csv
+models/
+reports/
