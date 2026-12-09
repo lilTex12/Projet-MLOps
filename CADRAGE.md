@@ -11,15 +11,13 @@ M2 SIAD — Data Science, groupe 2 · Sarah Carlier, Lilou Dumont, Anne Leleu
 3. [Jeu de données](#3-jeu-de-données)
 4. [Périmètre et choix de méthode](#4-périmètre-et-choix-de-méthode)
 5. [Livrables et critères d'évaluation](#5-livrables-et-critères-dévaluation)
-6. [Organisation de l'équipe](#6-organisation-de-léquipe)
-7. [Déroulé du projet](#7-déroulé-du-projet)
-8. [État d'avancement](#8-état-davancement)
-9. [Risques et limites](#9-risques-et-limites)
-10. [Références](#10-références)
+6. [Déroulé du projet](#6-déroulé-du-projet)
+7. [Risques et limites](#7-risques-et-limites)
+8. [Références](#8-références)
 
 ## 1. Contexte et consignes
 
-À partir d'un jeu de données choisi par le groupe, construire un code qui couvre les étapes d'un processus de data science : **collecte, préparation des données, feature engineering et modélisation**.
+À partir d'un jeu de données choisi par nous toutes, construire un code qui couvre les étapes d'un processus de data science : **collecte, préparation des données, feature engineering et modélisation**.
 
 Le code doit être organisé en **jobs** (un script exécutable par étape du pipeline), accompagné de **notebooks** et d'une **documentation**, et partagé sur un dépôt Git.
 
@@ -38,8 +36,8 @@ Le code doit être organisé en **jobs** (un script exécutable par étape du pi
 
 **Enjeux**
 
-1. **Accompagner tôt les étudiants en difficulté.** Un établissement peut cibler son soutien (tutorat, suivi) sur les étudiants repérés, avant l'examen. Rater un étudiant en difficulté coûte plus cher qu'une fausse alerte : on surveille donc en priorité le **rappel sur la classe « échec »**.
-2. **Réduire les inégalités par des actions concrètes.** En connaissant les conditions défavorables aux bonnes notes (habitudes de travail, mode de vie, environnement), l'établissement peut agir sur celles qui sont à sa portée : accompagnement méthodologique, accès à des tests d'entraînement, soutien face au stress… L'interprétation des modèles (SHAP) sert à repérer ces leviers.
+1. **Accompagner tôt les étudiants en difficulté.** Un établissement peut cibler son soutien (tutorat, suivi) sur les étudiants repérés, avant l'examen. 
+2. **Réduire les inégalités par des actions concrètes.** En connaissant les conditions défavorables aux bonnes notes (habitudes de travail, mode de vie, environnement), l'établissement peut agir sur celles qui sont à sa portée : accompagnement méthodologique, accès à des tests d'entraînement, soutien face au stress… 
 
 ## 3. Jeu de données
 
@@ -57,17 +55,13 @@ Thèmes couverts : démographie, bases académiques, habitudes de travail, mode 
 
 ## 4. Périmètre et choix de méthode
 
-**Dans le périmètre**
 - Nettoyage : valeurs manquantes, cohérence des bornes, modalités rares.
 - Feature engineering : encodage ordinal et one-hot, suppression des variables qui créent une fuite de données.
 - Modélisation : Random Forest et Gradient Boosting pour chaque cible, réglés par recherche en grille avec validation croisée à 5 plis.
 - Interprétation : importance des variables et SHAP.
 - Industrialisation : package Python `student_perf` et pipeline en 4 jobs reproductible.
 
-**Hors périmètre**
-- Déploiement d'une API ou d'une application.
-- Prédiction des cibles multi-classes (`performance_grade`, `performance_level`).
-- Tracking MLflow : prévu en bonus, non intégré à ce stade.
+*En bonus* : tracking ML Flow 
 
 **Principaux choix**
 
@@ -86,23 +80,7 @@ Thèmes couverts : démographie, bases académiques, habitudes de travail, mode 
 | Notebooks | `Notebook_MLOps.ipynb` : exploration, nettoyage, modélisation, interprétation | 30 % |
 | Rapport et documentation | Présentation (.pptx), `README.md`, ce document de cadrage | 30 % |
 
-## 6. Organisation de l'équipe
-
-| Rôle | Responsable(s) |
-|---|---|
-| Choix du jeu de données et problématique | Toute l'équipe |
-| Analyse et modélisation | Sarah, Lilou |
-| Gestion du dépôt Git (administration) | Anne |
-| Tracking MLflow (bonus) | Lilou |
-| Présentation | Toute l'équipe |
-
-**Règles de travail sur GitHub**
-- `main` est la version de référence.
-- Chaque évolution est développée sur une branche, puis intégrée par une pull request relue par une autre personne de l'équipe.
-- Les messages de commit décrivent le changement (`feat: …` pour une nouvelle fonctionnalité).
-- Les fichiers produits par les jobs (`data/processed/`, `models/`, `reports/`) ne sont pas versionnés : ils se régénèrent.
-
-## 7. Déroulé du projet
+## 6. Déroulé du projet
 
 | Période | Étapes |
 |---|---|
@@ -110,27 +88,7 @@ Thèmes couverts : démographie, bases académiques, habitudes de travail, mode 
 | Novembre 2026 | Consolidation de la modélisation et de l'évaluation, rédaction du notebook (exploration, nettoyage, modélisation, interprétation) |
 | Décembre 2026 | Pipeline en 4 jobs, documentation, présentation finale |
 
-## 8. État d'avancement
-
-| Étape | Statut |
-|---|---|
-| Choix du jeu de données | ✅ Fait |
-| Problématique et objectifs | ✅ Fait |
-| Nettoyage et feature engineering | ✅ Fait |
-| Modélisation et interprétation | ✅ Fait |
-| Notebook | ✅ Fait |
-| Pipeline en 4 jobs | ✅ Fait |
-| Documentation (README, cadrage) | ✅ Fait |
-| Présentation | ✅ Fait |
-| Tracking MLflow (bonus) | ⏳ Non intégré |
-
-**Résultats obtenus** (échantillon de test, 15 031 étudiants)
-- Classification : le Gradient Boosting repère 79 % des étudiants en échec (AUC 0,79).
-- Régression : le Random Forest estime la note avec une erreur moyenne de 7,7 points sur 100 (R² 0,64).
-
-Le détail est dans le [README](README.md#résultats).
-
-## 9. Risques et limites
+## 7. Risques et limites
 
 | Risque ou limite | Effet | Réponse apportée ou piste |
 |---|---|---|
@@ -140,8 +98,6 @@ Le détail est dans le [README](README.md#résultats).
 | Fausses alertes (environ une alerte sur deux) | Accompagnement proposé à des étudiants qui réussissent | Ajuster le seuil de décision selon l'usage |
 | Grilles d'hyperparamètres réduites | Modèles sous-exploités, en particulier le Gradient Boosting de régression | Élargir la recherche, tester XGBoost et LightGBM |
 
-## 10. Références
-
-- Dépôt de référence du cours : [data-corentinv/tp_mlflow](https://github.com/data-corentinv/tp_mlflow)
+## 8. Références
 - Jeu de données : [Kaggle — Student Exam Performance & Success Dataset](https://www.kaggle.com/datasets/mobeenfatimah/student-exam-performance-and-success-dataset)
 - Enseignant référent : Corentin Vasseur
