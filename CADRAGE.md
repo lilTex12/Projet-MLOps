@@ -1,114 +1,103 @@
-# 📋 Document de Cadrage — Projet MLOps
+# Document de cadrage — Projet MLOps
 
-> Prédiction de la performance et de la réussite des étudiants aux examens
+> Prédire la performance et la réussite des étudiants aux examens
 
-![Statut](https://img.shields.io/badge/statut-en%20cours-yellow)
-![MLOps](https://img.shields.io/badge/type-MLOps-blue)
-![MLflow](https://img.shields.io/badge/tracking-MLflow-0194E2)
+M2 SIAD — Data Science, groupe 2 · Sarah Carlier, Lilou Dumont, Anne Leleu
 
----
+## Sommaire
 
-## 📑 Sommaire
+1. [Contexte et consignes](#1-contexte-et-consignes)
+2. [Problématique et objectifs](#2-problématique-et-objectifs)
+3. [Jeu de données](#3-jeu-de-données)
+4. [Périmètre et choix de méthode](#4-périmètre-et-choix-de-méthode)
+5. [Livrables et critères d'évaluation](#5-livrables-et-critères-dévaluation)
+6. [Déroulé du projet](#6-déroulé-du-projet)
+7. [Risques et limites](#7-risques-et-limites)
+8. [Références](#8-références)
 
-1. [Contexte & objectifs](#-contexte--objectifs)
-2. [Jeu de données](#-jeu-de-données)
-3. [Stack technique & références](#-stack-technique--références)
-4. [Équipe & répartition des tâches](#-équipe--répartition-des-tâches)
-5. [Calendrier prévisionnel](#-calendrier-prévisionnel)
-6. [Contact référent](#-contact-référent)
+## 1. Contexte et consignes
 
----
+À partir d'un jeu de données choisi par nous toutes, construire un code qui couvre les étapes d'un processus de data science : **collecte, préparation des données, feature engineering et modélisation**.
 
-## 🎯 Contexte & objectifs
+Le code doit être organisé en **jobs** (un script exécutable par étape du pipeline), accompagné de **notebooks** et d'une **documentation**, et partagé sur un dépôt Git.
+
+## 2. Problématique et objectifs
+
+**Problématiques** (uniquement avec les informations disponibles **avant l'examen**)
+
+1. Peut-on identifier, avant l'examen, les étudiants susceptibles d'échouer ?
+2. Peut-on prédire la note finale d'un étudiant à partir de ses habitudes, son mode de vie et son environnement ?
+
+| Objectif | Type de problème | Variable cible | Indicateurs suivis |
+|---|---|---|---|
+| Repérer les étudiants à risque d'échec | Classification binaire | `pass_status` (Pass / Fail) | Accuracy, rappel sur l'échec, AUC, matrice de confusion |
+| Prédire la note finale | Régression | `exam_score` (0 à 100) | MAE, RMSE, R² |
+| Identifier les conditions qui pèsent sur la note | Interprétation | — | Importance des variables, SHAP |
+
+**Enjeux**
+
+1. **Accompagner tôt les étudiants en difficulté.** Un établissement peut cibler son soutien (tutorat, suivi) sur les étudiants repérés, avant l'examen. 
+2. **Réduire les inégalités par des actions concrètes.** En connaissant les conditions défavorables aux bonnes notes (habitudes de travail, mode de vie, environnement), l'établissement peut agir sur celles qui sont à sa portée : accompagnement méthodologique, accès à des tests d'entraînement, soutien face au stress… 
+
+## 3. Jeu de données
 
 | | |
 |---|---|
-| **Problématique** | *À formaliser collectivement (voir tâche "définition de la problématique et des enjeux")* |
-| **Enjeux** | *À compléter — impact métier, cas d'usage visé, valeur ajoutée du pipeline MLOps* |
-| **Livrable final** | Pipeline ML de bout en bout : collecte → préparation → modélisation → tracking → déploiement |
+| Nom | Student Exam Performance & Success Dataset |
+| Source | [Kaggle — mobeenfatimah](https://www.kaggle.com/datasets/mobeenfatimah/student-exam-performance-and-success-dataset) |
+| Licence | CC BY-NC-SA 4.0 |
+| Volume | 100 000 étudiants, 44 variables, aucun doublon |
+| Nature | Semi-synthétique (généré pour simuler des comportements réalistes) |
+| Taux de réussite | 77,4 % |
+| Qualité | 5 à 10 % de valeurs manquantes volontairement injectées sur 7 variables |
 
-> ✏️ **À faire (all)** : rédiger en 3–5 lignes la problématique métier et les enjeux du projet avant la fin de la Semaine 1.
+Thèmes couverts : démographie, bases académiques, habitudes de travail, mode de vie et bien-être, technologie et examen, cibles. Description détaillée : [`data/doc_student_exams_perf.md`](data/doc_student_exams_perf.md).
 
----
+## 4. Périmètre et choix de méthode
 
-## 📊 Jeu de données
+- Nettoyage : valeurs manquantes, cohérence des bornes, modalités rares.
+- Feature engineering : encodage ordinal et one-hot, suppression des variables qui créent une fuite de données.
+- Modélisation : Random Forest et Gradient Boosting pour chaque cible, réglés par recherche en grille avec validation croisée à 5 plis.
+- Interprétation : importance des variables et SHAP.
+- Industrialisation : package Python `student_perf` et pipeline en 4 jobs reproductible.
 
-| Élément | Détail |
-|---|---|
-| **Nom** | Student Exam Performance and Success Dataset |
-| **Source** | Kaggle |
-| **Lien** | [kaggle.com/.../student-exam-performance-and-success-dataset](https://www.kaggle.com/datasets/mobeenfatimah/student-exam-performance-and-success-dataset) |
-| **Choisi par** | 👥 Toute l'équipe |
+*En bonus* : tracking ML Flow 
 
----
+**Principaux choix**
 
-## 🛠️ Stack technique & références
-
-```mermaid
-flowchart LR
-    A[📥 Collecte des données] --> B[🧹 Nettoyage & Data Prep]
-    B --> C[🔬 Analyse & Modélisation]
-    C --> D[📈 Tracking MLflow]
-    D --> E[🔀 Versioning Git]
-    E --> F[🚀 Déploiement]
-```
-
-| Ressource | Lien |
-|---|---|
-| 🧑‍🏫 Repo de référence (prof) | [github.com/data-corentinv/tp_mlflow](https://github.com/data-corentinv/tp_mlflow/tree/main/foodcast/application) |
-| 📦 Tracking des expériences | MLflow |
-| 🗂️ Versioning | Git / GitHub |
-
----
-
-## 👥 Équipe & répartition des tâches
-
-| Tâche | Responsable(s) | Statut |
+| Sujet | Décision | Raison |
 |---|---|---|
-| Choix du jeu de données | 👥 Toute l'équipe | ✅ Fait |
-| Définition de la problématique & enjeux | 👥 Toute l'équipe | 🟡 À faire |
-| Analyse & Modélisation | 👩 Sarah, 👩 Lilou | 🟡 À faire |
-| Gestion du Git *(admin)* | 👩‍💻 Anne *(admin)*, 👥 all | 🟢 En place |
-| Tracking MLflow | 👩 Lilou | 🟡 À faire |
+| Valeurs manquantes | Garder 3 variables utiles et retirer les lignes incomplètes, supprimer 4 variables sans effet | Tout supprimer faisait perdre 42 % des étudiants. On garde 75 155 étudiants. |
+| Fuite de données | Retirer questions traitées et réussies, note en lettre, niveau de performance et l'autre cible | Ces informations ne sont connues qu'après l'examen. |
+| Découpage | 80 % apprentissage / 20 % test, graine fixée à 42 | Évaluer sur des étudiants jamais vus et obtenir des résultats reproductibles. |
+| Architecture du code | Couches infrastructure / domain / application / settings | Sur le modèle du dépôt de référence du cours : séparer la logique métier des accès aux fichiers. |
 
----
+## 5. Livrables et critères d'évaluation
 
-## 📅 Calendrier prévisionnel
+| Livrable | Contenu | Poids dans la note |
+|---|---|---|
+| Jobs | 4 scripts exécutables : collecte, préparation, entraînement, évaluation | 40 % |
+| Notebooks | `Notebook_MLOps.ipynb` : exploration, nettoyage, modélisation, interprétation | 30 % |
+| Rapport et documentation | Présentation (.pptx), `README.md`, ce document de cadrage | 30 % |
 
-```mermaid
-gantt
-    title Roadmap du projet MLOps
-    dateFormat  YYYY-MM-DD
-    axisFormat  S%W
-    section Semaine 1
-    Cadrage & choix du dataset       :done,    s1a, 2025-01-01, 2d
-    Collecte des données             :done,    s1b, after s1a, 2d
-    Nettoyage & data préparation     :active,  s1c, after s1b, 3d
-    section Semaines suivantes (à définir)
-    Analyse exploratoire & modélisation :s2, after s1c, 5d
-    Mise en place tracking MLflow       :s3, after s2, 4d
-    Industrialisation & déploiement     :s4, after s3, 5d
-```
+## 6. Déroulé du projet
 
-| Semaine | Objectifs |
+| Période | Étapes |
 |---|---|
-| **Semaine 1** | Cadrage, choix du jeu de données, collecte, nettoyage et data préparation |
-| **Semaine 2** *(à définir)* | Analyse exploratoire, premiers modèles |
-| **Semaine 3** *(à définir)* | Tracking des expériences avec MLflow |
-| **Semaine 4** *(à définir)* | Industrialisation / déploiement |
+| Septembre 2026 | Cadrage, choix et documentation du jeu de données, création du package `student_perf` (nettoyage, analyse), premiers modèles Random Forest et Gradient Boosting |
+| Novembre 2026 | Consolidation de la modélisation et de l'évaluation, rédaction du notebook (exploration, nettoyage, modélisation, interprétation) |
+| Décembre 2026 | Pipeline en 4 jobs, documentation, présentation finale |
 
-> ⚠️ Seule la Semaine 1 est confirmée dans le brief initial — les semaines suivantes sont proposées à titre indicatif et à valider en équipe.
+## 7. Risques et limites
 
----
+| Risque ou limite | Effet | Réponse apportée ou piste |
+|---|---|---|
+| Données semi-synthétiques | Conclusions non directement transposables à une vraie école | Présenter les résultats comme une démonstration de méthode |
+| Fuite de données | Performances artificiellement élevées | Variables post-examen retirées dans le job de préparation |
+| Lignes supprimées pour les valeurs manquantes | Perte d'un quart des étudiants | Tester l'imputation |
+| Fausses alertes (environ une alerte sur deux) | Accompagnement proposé à des étudiants qui réussissent | Ajuster le seuil de décision selon l'usage |
+| Grilles d'hyperparamètres réduites | Modèles sous-exploités, en particulier le Gradient Boosting de régression | Élargir la recherche, tester XGBoost et LightGBM |
 
-## 📞 Contact référent
-
-| | |
-|---|---|
-| 👤 **Nom** | Corentin Vasseur |
-| 📧 **Mail** | [vasseur.corentin@gmail.com](mailto:vasseur.corentin@gmail.com) |
-| 📱 **Téléphone** | 06 76 56 99 15 |
-
----
-
-<p align="center"><sub>Document de cadrage — mis à jour au fil du projet</sub></p>
+## 8. Références
+- Jeu de données : [Kaggle — Student Exam Performance & Success Dataset](https://www.kaggle.com/datasets/mobeenfatimah/student-exam-performance-and-success-dataset)
+- Enseignant référent : Corentin Vasseur
