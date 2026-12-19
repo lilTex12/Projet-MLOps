@@ -57,6 +57,11 @@ On retire tout ce qui n'est connu qu'après l'examen : nombre de questions trait
 - Hyperparamètres choisis par recherche en grille (`GridSearchCV`) avec validation croisée à 5 plis.
 - Interprétation des modèles avec l'importance des variables et SHAP.
 
+**5. Suivi avec MLflow**
+- Chaque entraînement crée un run MLflow par modèle : grille testée, meilleurs paramètres, courbe de validation croisée, modèle sérialisé, puis métriques de test.
+- Une expérience par cible : `Prediction_Pass_Status` et `Prediction_Exam_Score`.
+- Le meilleur modèle de chaque cible est publié dans le Model Registry (`PassStatusModel`, `ExamScoreModel`) avec l'alias `champion` : meilleure AUC pour la classification, plus faible RMSE pour la régression.
+
 ## Résultats
 
 Résultats sur l'échantillon de test (15 031 étudiants jamais vus par les modèles).
@@ -93,13 +98,15 @@ Projet-MLOps/
 │   ├── raw/                  CSV brut d'origine (versionné)
 │   └── processed/            df_status.csv, df_score.csv (produits par les jobs)
 ├── student_perf/             le package Python du projet
-│   ├── infrastructure/       lecture et écriture des fichiers, téléchargement Kaggle
+│   ├── infrastructure/       fichiers, téléchargement Kaggle, connexion à MLflow
 │   ├── domain/               nettoyage, analyse, modélisation, évaluation
-│   ├── application/          les 4 jobs du pipeline
+│   ├── application/          les 5 jobs du pipeline
 │   └── settings/             paramètres centralisés (variables, grilles, chemins)
 ├── models/                   modèles entraînés .joblib (produits par les jobs)
 ├── reports/                  métriques, meilleurs paramètres, figures (produits par les jobs)
 ├── Notebook_MLOps.ipynb      l'analyse complète, étape par étape
+├── Notebook_MLflow.ipynb     lance les jobs et explore les runs MLflow
+├── mlflow.db, mlruns/        suivi MLflow (produits par les jobs)
 ├── CADRAGE.md                document de cadrage du projet
 ├── requirements.txt
 └── README.md
@@ -107,11 +114,11 @@ Projet-MLOps/
 
 Le code suit une architecture en couches :
 - `domain/` contient la logique métier, sans lecture ni écriture de fichiers ;
-- `infrastructure/` gère tous les accès aux fichiers et à Kaggle ;
+- `infrastructure/` gère tous les accès aux fichiers, à Kaggle et à MLflow ;
 - `application/` enchaîne les fonctions du domaine dans les jobs ;
 - `settings/` regroupe les règles et paramètres : un seul endroit à modifier.
 
-Les dossiers `data/processed/`, `models/` et `reports/` ne sont pas versionnés (voir `.gitignore`) : on les régénère en relançant les jobs.
+Les dossiers `data/processed/`, `models/`, `reports/`, `mlruns/` et la base `mlflow.db` ne sont pas versionnés (voir `.gitignore`) : on les régénère en relançant les jobs.
 
 ## Installer et lancer le pipeline
 
@@ -123,20 +130,23 @@ cd Projet-MLOps
 pip install -r requirements.txt
 ```
 
-**Lancement** : les 4 jobs se lancent **depuis la racine du dépôt**, dans cet ordre. Chaque job lit ce que le précédent a produit.
+**Lancement** : les 5 jobs se lancent **depuis la racine du dépôt**, dans cet ordre. Chaque job lit ce que le précédent a produit.
 
 | # | Étape | Commande | Produit |
 |---|---|---|---|
 | 1 | Collecte | `python -m student_perf.application.job_collecte` | `data/raw/student_exam_performance.csv` |
 | 2 | Préparation et feature engineering | `python -m student_perf.application.job_preparation` | `data/processed/df_status.csv`, `data/processed/df_score.csv` |
-| 3 | Entraînement | `python -m student_perf.application.job_entrainement` | `models/*.joblib`, `reports/meilleurs_parametres.json`, `reports/figures/` |
-| 4 | Évaluation | `python -m student_perf.application.job_evaluation` | `reports/metriques.json` |
+| 3 | Entraînement | `python -m student_perf.application.job_entrainement` | `models/*.joblib`, `reports/meilleurs_parametres.json`, `reports/figures/`, un run MLflow par modèle |
+| 4 | Évaluation | `python -m student_perf.application.job_evaluation` | `reports/metriques.json`, métriques dans les runs MLflow |
+| 5 | Enregistrement | `python -m student_perf.application.job_enregistrement` | modèles `champion` dans le Model Registry |
 
 - Le CSV brut est déjà dans le dépôt : le job de collecte vérifie simplement qu'il est lisible. L'option `--forcer` le retélécharge depuis Kaggle (connexion internet nécessaire).
 - L'entraînement est l'étape la plus longue (une dizaine de minutes sur un ordinateur portable).
 - Pour modifier les variables supprimées, les colonnes de fuite ou les grilles d'hyperparamètres : `student_perf/settings/base.py`.
 
-**Notebook** : `Notebook_MLOps.ipynb` raconte l'analyse (exploration, nettoyage, encodage, modèles, interprétation) en appelant les fonctions du package. Il se lance depuis la racine du dépôt.
+**MLflow** : après les jobs, l'interface se lance depuis la racine du dépôt avec `mlflow ui --backend-store-uri sqlite:///mlflow.db` (puis http://127.0.0.1:5000). Pour écrire ailleurs (Drive sur Colab, serveur MLflow partagé), il suffit de définir la variable d'environnement `MLFLOW_TRACKING_URI` avant de lancer les jobs. Un modèle retenu se recharge avec `mlflow.sklearn.load_model("models:/PassStatusModel@champion")`.
+
+**Notebooks** : `Notebook_MLOps.ipynb` raconte l'analyse (exploration, nettoyage, encodage, modèles, interprétation) en appelant les fonctions du package. `Notebook_MLflow.ipynb` lance les jobs puis compare les runs, affiche les modèles du registry et fait des prédictions avec les champions. Les deux se lancent depuis la racine du dépôt.
 
 ## Limites et pistes
 

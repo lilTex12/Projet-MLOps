@@ -40,3 +40,13 @@ def sauvegarder_json(donnees: dict, chemin: str) -> None:
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump(donnees, f, indent=2, ensure_ascii=False)
     print(f"Écrit : {chemin}")
+
+
+def charger_json(chemin: str) -> dict:
+    """Relit un fichier JSON écrit par `sauvegarder_json`."""
+    if not os.path.exists(chemin):
+        raise FileNotFoundError(
+            f"{chemin} introuvable : lancez d'abord job_entrainement."
+        )
+    with open(chemin, encoding="utf-8") as f:
+        return json.load(f)

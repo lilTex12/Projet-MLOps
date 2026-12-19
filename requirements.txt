@@ -7,3 +7,5 @@ matplotlib>=3.9
 seaborn>=0.13
 shap>=0.46
 kagglehub>=0.3
+mlflow>=3.0
+skops>=0.10

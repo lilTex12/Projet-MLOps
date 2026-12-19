@@ -12,3 +12,8 @@ data/processed/
 data/jeu_donnees_final.csv
 models/
 reports/
+
+# Suivi MLflow (régénérable en relançant les jobs)
+mlflow.db
+mlruns/
+mlartifacts/
