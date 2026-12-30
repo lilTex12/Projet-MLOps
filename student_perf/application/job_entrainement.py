@@ -9,8 +9,15 @@ settings/base.py). Chaque modèle est sauvegardé dans models/, ses meilleurs
 paramètres dans reports/meilleurs_parametres.json et la courbe de validation
 croisée dans reports/figures/.
 
+Suivi MLflow : chaque modèle a son run, dans l'expérience de sa cible
+(Prediction_Pass_Status ou Prediction_Exam_Score). On y enregistre les
+paramètres (grille testée et meilleurs paramètres), la courbe de validation
+croisée et le modèle. Les identifiants des runs sont écrits dans
+reports/runs_mlflow.json pour que job_evaluation y ajoute les métriques.
+
 Entrées : data/processed/df_status.csv, data/processed/df_score.csv
-Sorties : models/*.joblib, reports/meilleurs_parametres.json, reports/figures/*.png
+Sorties : models/*.joblib, reports/meilleurs_parametres.json, reports/figures/*.png,
+          reports/runs_mlflow.json, un run MLflow par modèle
 
 Usage :
     python -m student_perf.application.job_entrainement
@@ -22,6 +29,7 @@ os.environ.setdefault("MPLBACKEND", "Agg")  # pas de fenêtre graphique en scrip
 import warnings
 
 import matplotlib.pyplot as plt
+import mlflow
 
 from student_perf.domain.modelisation import (
     gradient_boosting_classifier,
@@ -33,13 +41,16 @@ from student_perf.domain.modelisation import (
 )
 from student_perf.infrastructure.extract import charger_csv
 from student_perf.infrastructure.stockage import sauvegarder_json, sauvegarder_modele
+from student_perf.infrastructure.suivi import initialiser_mlflow, journaliser_modele
 from student_perf.settings.base import (
     CHEMIN_DF_SCORE,
+    CHEMIN_RUNS_MLFLOW,
     CHEMIN_DF_STATUS,
     CIBLE_SCORE,
     CIBLE_STATUS,
     DOSSIER_MODELES,
     DOSSIER_RAPPORTS,
+    EXPERIENCES_MLFLOW,
     GRILLE_GB_SCORE,
     GRILLE_GB_STATUS,
     GRILLE_RF_SCORE,
@@ -71,6 +82,8 @@ MODELES = {
     "gb_score": (gradient_boosting_regressor, GRILLE_GB_SCORE, "score"),
 }
 
+CIBLES = {"status": CIBLE_STATUS, "score": CIBLE_SCORE}
+
 
 def charger_jeux_decoupes() -> dict:
     """
@@ -90,18 +103,45 @@ def main() -> None:
     jeux = charger_jeux_decoupes()
     os.makedirs(os.path.join(DOSSIER_RAPPORTS, "figures"), exist_ok=True)
     meilleurs_parametres = {}
+    runs_mlflow = {}
 
     for nom, (entrainer, grille, jeu) in MODELES.items():
         print(f"\n=== Entraînement {nom} ===")
         X_train, X_test, y_train, y_test = jeux[jeu]
-        _figure_courante["chemin"] = os.path.join(DOSSIER_RAPPORTS, "figures", f"cv_{nom}.png")
-        modele, params, _ = entrainer(X_train, y_train, X_test, y_test, **grille)
+        chemin_figure = os.path.join(DOSSIER_RAPPORTS, "figures", f"cv_{nom}.png")
+        _figure_courante["chemin"] = chemin_figure
+
+        initialiser_mlflow(EXPERIENCES_MLFLOW[jeu])
+        with mlflow.start_run(run_name=nom) as run:
+            modele, params, _ = entrainer(X_train, y_train, X_test, y_test, **grille)
+
+            mlflow.log_params({
+                "modele": nom,
+                "algorithme": type(modele).__name__,
+                "cible": CIBLES[jeu],
+                "random_state": RANDOM_STATE,
+                "n_train": len(X_train),
+                "n_test": len(X_test),
+                "n_variables": X_train.shape[1],
+            })
+            # La grille testée, puis les meilleurs paramètres retenus par GridSearchCV
+            mlflow.log_params({f"grille__{k}": str(v) for k, v in grille.items()})
+            mlflow.log_params({f"best__{k}": v for k, v in params.items()})
+            mlflow.log_artifact(chemin_figure, artifact_path="figures")
+            model_uri = journaliser_modele(modele, X_train.head(100))
 
         sauvegarder_modele(modele, os.path.join(DOSSIER_MODELES, f"{nom}.joblib"))
         meilleurs_parametres[nom] = params
+        runs_mlflow[nom] = {
+            "jeu": jeu,
+            "experience": EXPERIENCES_MLFLOW[jeu],
+            "run_id": run.info.run_id,
+            "model_uri": model_uri,
+        }
 
     sauvegarder_json(meilleurs_parametres,
                      os.path.join(DOSSIER_RAPPORTS, "meilleurs_parametres.json"))
+    sauvegarder_json(runs_mlflow, CHEMIN_RUNS_MLFLOW)
     print("\nEntraînement terminé.")
 
 
