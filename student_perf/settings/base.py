@@ -46,3 +46,50 @@ DICT_VAR_QUALI_ORDINAL = {
 }
 
 CHEMIN_DATA_RAW = "data/raw/student_exam_performance.csv"
+
+
+# --------------------------------------------------------------------------
+# Paramètres du pipeline en jobs (student_perf/application/job_*.py)
+# --------------------------------------------------------------------------
+
+DATASET_KAGGLE = "mobeenfatimah/student-exam-performance-and-success-dataset"
+
+# Dossiers produits par les jobs (chacun lit le résultat du précédent)
+DOSSIER_DATA_PROCESSED = "data/processed"
+CHEMIN_DF_STATUS = "data/processed/df_status.csv"
+CHEMIN_DF_SCORE = "data/processed/df_score.csv"
+DOSSIER_MODELES = "models"
+DOSSIER_RAPPORTS = "reports"
+
+# Préparation (cellules 49 à 55 du notebook)
+VARIABLES_REINJECTEES = ['attendance_percentage', 'time_management_score', 'previous_gpa']
+VARIABLES_A_SUPPRIMER = ['notes_quality', 'sleep_quality', 'parent_education', 'device_availability']
+
+# Fuite de données : variables connues seulement après l'examen
+COLONNES_FUITE_STATUS = [
+    "performance_grade", "exam_score", "performance_level",
+    "questions_correct", "questions_attempted",
+]
+COLONNES_FUITE_SCORE = [
+    "performance_grade", "pass_status", "performance_level",
+    "questions_correct", "questions_attempted",
+]
+
+CIBLE_STATUS = "pass_status"
+CIBLE_SCORE = "exam_score"
+RANDOM_STATE = 42
+
+# Grilles d'hyperparamètres du notebook. La valeur max_depth=0 a été retirée :
+# scikit-learn la refuse, donc un tiers des combinaisons échouait sans rien apporter.
+GRILLE_RF_STATUS = {"n_estimators_list": [1, 2, 5, 10], "max_depth_list": [1, 2]}
+GRILLE_GB_STATUS = {
+    "n_estimators_list": [1, 2, 5, 10],
+    "learning_rate_list": [0.01, 0.05, 0.1, 1],
+    "max_depth_list": [1, 2],
+}
+GRILLE_RF_SCORE = {"n_estimators_list": [1, 2, 5, 10, 200], "max_depth_list": [1, 2, 12]}
+GRILLE_GB_SCORE = {
+    "n_estimators_list": [1, 2, 10, 20],
+    "learning_rate_list": [0.01, 0.05, 1],
+    "max_depth_list": [1, 12],
+}

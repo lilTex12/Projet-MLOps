@@ -22,6 +22,10 @@ from student_perf.domain.nettoyage import (
 from student_perf.settings.base import (
     REGLES_BORNES_THEORIQUES,
     DICT_VAR_QUALI_ORDINAL,
+    VARIABLES_REINJECTEES,
+    VARIABLES_A_SUPPRIMER,
+    COLONNES_FUITE_STATUS,
+    COLONNES_FUITE_SCORE,
 )
 
 
@@ -78,11 +82,13 @@ def run_pipeline(df_brut: pd.DataFrame) -> dict[str, pd.DataFrame]:
     # Colonnes réinjectées / supprimées identifiées dans le notebook
     # (cellules 49, 51, 54, 55) : ces variables ne sont pas significatives
     # pour prédire la cible, donc on récupère les individus qui les avaient nulles.
-    variables_reinjectees = ['attendance_percentage', 'time_management_score', 'previous_gpa']
-    variables_a_supprimer = ['notes_quality', 'sleep_quality', 'parent_education', 'device_availability']
+    df_status = preparer_jeu_donnees(df, VARIABLES_REINJECTEES, VARIABLES_A_SUPPRIMER)
+    df_score = preparer_jeu_donnees(df, VARIABLES_REINJECTEES, VARIABLES_A_SUPPRIMER)
 
-    df_status = preparer_jeu_donnees(df, variables_reinjectees, variables_a_supprimer)
-    df_score = preparer_jeu_donnees(df, variables_reinjectees, variables_a_supprimer)
+    # Fuite de données : on retire les variables connues seulement après
+    # l'examen (sinon le modèle « triche »), comme dans le notebook.
+    df_status = suppr_cols(df_status, COLONNES_FUITE_STATUS)
+    df_score = suppr_cols(df_score, COLONNES_FUITE_SCORE)
 
     return {"df_status": df_status, "df_score": df_score}
 
