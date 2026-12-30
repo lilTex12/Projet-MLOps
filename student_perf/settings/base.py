@@ -93,3 +93,32 @@ GRILLE_GB_SCORE = {
     "learning_rate_list": [0.01, 0.05, 1],
     "max_depth_list": [1, 12],
 }
+
+
+# --------------------------------------------------------------------------
+# Suivi des expériences avec MLflow
+# --------------------------------------------------------------------------
+
+import os
+
+# Par défaut, une base SQLite à la racine du dépôt (non versionnée).
+# Pour Colab / Drive : définir la variable d'environnement MLFLOW_TRACKING_URI
+# avant de lancer les jobs, sans toucher au code.
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+
+# Une expérience par cible
+EXPERIENCES_MLFLOW = {
+    "status": "Prediction_Pass_Status",
+    "score": "Prediction_Exam_Score",
+}
+
+# Noms des modèles dans le Model Registry et critère de choix du champion
+# (métrique, True si « plus grand = meilleur »)
+REGISTRY_MLFLOW = {
+    "status": {"nom": "PassStatusModel", "metrique": "auc", "plus_grand_meilleur": True},
+    "score": {"nom": "ExamScoreModel", "metrique": "rmse", "plus_grand_meilleur": False},
+}
+ALIAS_CHAMPION = "champion"
+
+# Fichier qui relie chaque modèle entraîné à son run MLflow
+CHEMIN_RUNS_MLFLOW = "reports/runs_mlflow.json"
